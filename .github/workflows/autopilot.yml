@@ -1,0 +1,56 @@
+name: Pinterest Autopilot
+
+on:
+  schedule:
+    # 8:30 AM IST (03:00 UTC), 2:30 PM IST (09:00 UTC), 9:00 PM IST (15:30 UTC)
+    - cron: "0 3 * * *"
+    - cron: "0 9 * * *"
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-pin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate and publish Pin
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PINTEREST_APP_ID: ${{ secrets.PINTEREST_APP_ID }}
+          PINTEREST_APP_SECRET: ${{ secrets.PINTEREST_APP_SECRET }}
+          PINTEREST_REFRESH_TOKEN: ${{ secrets.PINTEREST_REFRESH_TOKEN }}
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
+          BOARD_INTERIOR_ID: ${{ secrets.BOARD_INTERIOR_ID }}
+          BOARD_EXTERIOR_ID: ${{ secrets.BOARD_EXTERIOR_ID }}
+          BOARD_DESK_OFFICE_ID: ${{ secrets.BOARD_DESK_OFFICE_ID }}
+          BOARD_KITCHEN_PANTRY_ID: ${{ secrets.BOARD_KITCHEN_PANTRY_ID }}
+          BOARD_WALL_ART_ID: ${{ secrets.BOARD_WALL_ART_ID }}
+          BOARD_BALCONY_GARDEN_ID: ${{ secrets.BOARD_BALCONY_GARDEN_ID }}
+          BOARD_BUDGET_MAKEOVER_ID: ${{ secrets.BOARD_BUDGET_MAKEOVER_ID }}
+          DIGITAL_PRODUCT_URL: ${{ secrets.DIGITAL_PRODUCT_URL }}
+          PROMO_RATIO: ${{ secrets.PROMO_RATIO || '0' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python main.py
+
+      - name: Commit updated history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/history.json
+          git diff --staged --quiet || git commit -m "chore: log published pin [skip ci]"
+          git push
